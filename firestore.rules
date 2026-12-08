@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Campus Marketplace security rules.
+// Paste this into Firebase console → Firestore Database → Rules → Publish.
+// Unlike "test mode", these rules don't expire.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only signed-in students with a verified Columbia or Barnard email.
+    function isStudent() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@(columbia|barnard)[.]edu$');
+    }
+    function uid() { return request.auth.uid; }
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function validListing(d) {
+      return d.title is string && d.title.size() <= 80
+        && d.status in ['draft', 'available', 'on_hold', 'sold', 'removed']
+        && d.price is number && d.price >= 0 && d.price <= 500
+        && d.sellerEmail == request.auth.token.email;
+    }
+
+    match /listings/{listingId} {
+      // Everyone signed in sees published items; drafts are private to the seller.
+      allow read: if isStudent()
+        && (resource.data.status in ['available', 'on_hold', 'sold', 'removed']
+            || resource.data.sellerUid == uid());
+
+      allow create: if isStudent()
+        && request.resource.data.sellerUid == uid()
+        && request.resource.data.status in ['draft', 'available']
+        && validListing(request.resource.data);
+
+      // The seller can edit their own listing.
+      // The buyer the item is on hold for may only release the hold (when they cancel the pickup).
+      allow update: if isStudent() && (
+        (resource.data.sellerUid == uid()
+          && unchanged(['sellerUid', 'createdAt'])
+          && validListing(request.resource.data))
+        ||
+        (resource.data.status == 'on_hold'
+          && resource.data.holdRequestId != null
+          && get(/databases/$(database)/documents/requests/$(resource.data.holdRequestId)).data.buyerUid == uid()
+          && onlyChanges(['status', 'holdRequestId', 'updatedAt'])
+          && request.resource.data.status == 'available'
+          && request.resource.data.holdRequestId == null)
+      );
+
+      // Only unpublished drafts can be deleted; published items are marked "removed" instead.
+      allow delete: if isStudent() && resource.data.sellerUid == uid() && resource.data.status == 'draft';
+    }
+
+    match /listingPhotos/{listingId} {
+      allow read: if isStudent();
+      allow create, update: if isStudent()
+        && request.resource.data.sellerUid == uid()
+        && getAfter(/databases/$(database)/documents/listings/$(listingId)).data.sellerUid == uid()
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() <= 6;
+      allow delete: if isStudent() && resource.data.sellerUid == uid();
+    }
+
+    match /requests/{requestId} {
+      function listing(id) {
+        return get(/databases/$(database)/documents/listings/$(id)).data;
+      }
+
+      // Only the buyer and seller see a request (and each other's email).
+      allow read: if isStudent()
+        && (resource.data.buyerUid == uid() || resource.data.sellerUid == uid());
+
+      // A buyer can ask for an available item that isn't theirs, once per item.
+      allow create: if isStudent()
+        && requestId == request.resource.data.listingId + '_' + uid()
+        && request.resource.data.buyerUid == uid()
+        && request.resource.data.buyerEmail == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && listing(request.resource.data.listingId).status == 'available'
+        && listing(request.resource.data.listingId).sellerUid == request.resource.data.sellerUid
+        && request.resource.data.sellerUid != uid();
+
+      // Buyer and seller move the request along. Who is involved can't change.
+      allow update: if isStudent()
+        && (resource.data.buyerUid == uid() || resource.data.sellerUid == uid())
+        && unchanged(['buyerUid', 'sellerUid', 'listingId', 'buyerEmail', 'sellerEmail'])
+        && request.resource.data.status in ['pending', 'accepted', 'scheduled', 'completed', 'declined', 'cancelled', 'taken']
+        // Only the seller accepts, declines, completes or marks as taken; only the buyer re-opens a request.
+        && (!(request.resource.data.status in ['declined', 'completed', 'taken']) || resource.data.sellerUid == uid() || request.resource.data.status == resource.data.status)
+        && (request.resource.data.status != 'pending' || resource.data.buyerUid == uid())
+        && (!(request.resource.data.status == 'accepted' && resource.data.status == 'pending') || resource.data.sellerUid == uid());
+
+      allow delete: if false;
+    }
+  }
+}
