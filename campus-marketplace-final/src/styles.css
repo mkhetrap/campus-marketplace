@@ -308,3 +308,21 @@ dialog.detail::backdrop { background: rgba(0,0,0,.45); }
   .price-row { gap: 12px; }
   .account { gap: 10px; }
 }
+/* ---------- Buy / Sell: two big tabs with a dropdown menu (Dec 17) ---------- */
+.big-tabs { display: flex; align-items: stretch; gap: 6px; }
+.big-tab-wrap { position: relative; display: flex; align-items: stretch; }
+.big-tab { display: flex; align-items: center; gap: 8px; padding: 0 22px; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; font: inherit; font-size: 18px; font-weight: 600; color: var(--ink-2); }
+.big-tab .caret { opacity: .55; transition: transform .15s; }
+.big-tab-wrap:hover .big-tab, .big-tab-wrap.is-open .big-tab { color: var(--sec); background: var(--sec-bg); }
+.big-tab-wrap.is-open .caret { transform: rotate(180deg); opacity: 1; }
+.big-tab-wrap.is-current .big-tab { color: var(--sec); font-weight: 800; border-bottom-color: var(--sec); }
+.tab-menu { position: absolute; top: 100%; left: 0; min-width: 220px; background: var(--white); border: 1px solid var(--line); border-top: 3px solid var(--sec); border-radius: 0 0 12px 12px; box-shadow: 0 12px 28px rgba(0,0,0,.14); padding: 6px; z-index: 20; display: flex; flex-direction: column; }
+.tab-menu-link { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--ink); }
+.tab-menu-link:hover { background: var(--sec-bg); color: var(--sec); }
+.tab-menu-link.active { color: var(--sec); font-weight: 700; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.big-tab .count, .tab-menu .count { background: var(--sec); }
+.tab-menu .count.light { background: color-mix(in srgb, var(--sec) 16%, white); color: var(--sec); }
+@media (max-width: 860px) {
+  .big-tabs { order: 3; width: 100%; }
+  .big-tab { padding: 12px 18px; font-size: 16px; }
+}
