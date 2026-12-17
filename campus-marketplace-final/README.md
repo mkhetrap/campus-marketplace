@@ -6,10 +6,10 @@ A secondhand clothing marketplace for verified Columbia and Barnard students, wi
 
 ## Links
 
-- **StackBlitz project:** https://stackblitz.com/github/mkhetrap/campus-marketplace
-- **Working preview:** https://stackblitz.com/github/mkhetrap/campus-marketplace?embed=1&view=preview&hideNavigation=1
+- **StackBlitz project:** https://stackblitz.com/github/mkhetrap/campus-marketplace/tree/main/campus-marketplace-final
+- **Working preview:** https://stackblitz.com/github/mkhetrap/campus-marketplace/tree/main/campus-marketplace-final?embed=1&view=preview&hideNavigation=1
 
-Both links always load the latest code from our GitHub repo (github.com/mkhetrap/campus-marketplace). The project is a React/Vite app imported into StackBlitz from GitHub.
+Both links always load the latest code from the `campus-marketplace-final/` folder of our GitHub repo (github.com/mkhetrap/campus-marketplace). The project is a React/Vite app imported into StackBlitz from GitHub.
 
 ## How to open and run
 
