@@ -81,3 +81,9 @@ Listings and requests made by team accounts are flagged `teamListing` / `teamBuy
 
 Use participant IDs (P1, P2, …), not emails, in anything you submit.
 
+
+## Acknowledgments
+
+- React, React Router, Vite and the Firebase JavaScript SDK (open source, used through npm).
+- No other third-party code.
+- AI assistance: PASTE YOUR TEAM'S PROCESS NOTE. Name the tool, what you supplied (design doc, feedback, Figma decisions), what it contributed, and what you changed, tested and verified.
