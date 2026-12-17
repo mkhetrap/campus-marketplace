@@ -93,14 +93,6 @@ Security rules are in `firestore.rules`:
 - Only the seller can accept, decline or complete a request.
 - The held buyer may only release the hold.
 
-## Measuring the evaluation
-
-Each request's `history` holds every step (`pending`, `accepted`, `confirmed`, `rescheduled`, `scheduled`, `completed`, `cancelled`) with a timestamp. From it you can count how many requests go from "I'm interested" to an agreed pickup (`scheduled`), and how long that takes.
-
-Listings and requests made by team accounts are flagged `teamListing` / `teamBuyer` (the emails are listed in `src/firebaseConfig.js`). Leave them out when you count results.
-
-Use participant IDs (P1, P2, …), not emails, in anything you submit.
-
 ## Acknowledgments
 
 - React, React Router, Vite and the Firebase JavaScript SDK (open source, used through npm).
