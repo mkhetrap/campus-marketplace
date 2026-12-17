@@ -1,22 +1,20 @@
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { logOut, useAuth } from "../lib/auth";
 import { useData } from "../lib/data";
 import { FAIL_MODE } from "../lib/simulate";
 
 /*
-  Navigation, after CP5 feedback:
-  - Buy and Sell are tabs, and each one's pages sit right next to it on the same line,
-    in the same color (Buy = blue, Sell = green). Switching sections swaps the pages.
-  - Tabs look like tabs (bold, underlined when active), so they can't be confused
-    with the category filters on the Buy page, which are rounded chips.
-  - Hovering (or focusing) the other section shows its pages in a small menu,
-    like the New York Times section menu.
+  Navigation (after CP5 feedback): two big tabs, Buy (blue) and Sell (green).
+  Hovering or clicking a tab opens a menu of its pages under it; clicking the tab
+  itself does not change pages (and doesn't close a menu that hover just opened). Moving the mouse away, pressing Escape or clicking
+  elsewhere closes the menu. The tab you're in is bold and underlined.
+  The category filters on the Buy page are gray chips, so they can't be mistaken for tabs.
 */
 const SECTIONS = [
   {
     key: "buy",
     label: "Buy",
-    to: "/",
     pages: [
       { to: "/", label: "Browse", end: true },
       { to: "/my-requests", label: "My requests", badge: "buyerTurn" },
@@ -25,7 +23,6 @@ const SECTIONS = [
   {
     key: "sell",
     label: "Sell",
-    to: "/sell",
     pages: [
       { to: "/sell", label: "New listing", end: true },
       { to: "/sell/requests", label: "Requests", badge: "sellerTurn" },
@@ -38,14 +35,26 @@ export default function Header() {
   const { user } = useAuth();
   const counts = useData();
   const { pathname } = useLocation();
+  const [open, setOpen] = useState(null); // "buy" | "sell" | null
+  const navRef = useRef(null);
   const current = pathname.startsWith("/sell") || pathname.startsWith("/published") ? "sell" : "buy";
 
-  const pageLink = (p, sectionKey) => (
-    <NavLink key={p.to} to={p.to} end={p.end} className={({ isActive }) => `page-tab${isActive && current === sectionKey ? " active" : ""}`}>
-      {p.label}
-      {p.badge && counts[p.badge] > 0 && <span className={p.light ? "count light" : "count"}>{counts[p.badge]}</span>}
-    </NavLink>
-  );
+  // Close on page change, Escape, or a click anywhere else.
+  useEffect(() => setOpen(null), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && setOpen(null);
+    const onClick = (e) => !navRef.current?.contains(e.target) && setOpen(null);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
+
+  const badge = (p) =>
+    p.badge && counts[p.badge] > 0 ? <span className={p.light ? "count light" : "count"}>{counts[p.badge]}</span> : null;
 
   return (
     <>
@@ -61,26 +70,44 @@ export default function Header() {
             Columbia Campus Marketplace
           </NavLink>
 
-          <nav className="sections" aria-label="Main">
+          <nav className="big-tabs" aria-label="Main" ref={navRef}>
             {SECTIONS.map((s) => {
-              const active = s.key === current;
-              const waiting = s.pages.some((p) => p.badge && p.badge !== "draftCount" && counts[p.badge] > 0);
+              const isOpen = open === s.key;
+              const waiting = s.pages.filter((p) => p.badge && p.badge !== "draftCount").reduce((n, p) => n + (counts[p.badge] || 0), 0);
               return (
-                <div key={s.key} className={`section section-${s.key}${active ? " is-active" : ""}`}>
-                  <NavLink to={s.to} className={() => `section-tab${active ? " active" : ""}`} aria-current={active ? "true" : undefined}>
+                <div
+                  key={s.key}
+                  className={`big-tab-wrap section-${s.key}${current === s.key ? " is-current" : ""}${isOpen ? " is-open" : ""}`}
+                  onMouseEnter={() => setOpen(s.key)}
+                  onMouseLeave={() => setOpen((o) => (o === s.key ? null : o))}
+                >
+                  <button
+                    type="button"
+                    className="big-tab"
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    aria-current={current === s.key ? "true" : undefined}
+                    onClick={() => setOpen(s.key)} // hover already opens it; a click (or tap) keeps it open
+                  >
                     {s.label}
-                    {!active && waiting && <span className="dot" aria-label="something needs your reply" />}
-                  </NavLink>
-                  {active ? (
-                    <div className="section-pages" aria-label={`${s.label} pages`}>
-                      {s.pages.map((p) => pageLink(p, s.key))}
-                    </div>
-                  ) : (
-                    <div className="section-menu" role="menu" aria-label={`${s.label} pages`}>
+                    {waiting > 0 && <span className="count">{waiting}</span>}
+                    <svg className="caret" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  {isOpen && (
+                    <div className="tab-menu" role="menu" aria-label={`${s.label} pages`}>
                       {s.pages.map((p) => (
-                        <NavLink key={p.to} to={p.to} role="menuitem" className="menu-link">
-                          {p.label}
-                          {p.badge && counts[p.badge] > 0 && <span className={p.light ? "count light" : "count"}>{counts[p.badge]}</span>}
+                        <NavLink
+                          key={p.to}
+                          to={p.to}
+                          end={p.end}
+                          role="menuitem"
+                          className={({ isActive }) => `tab-menu-link${isActive ? " active" : ""}`}
+                          onClick={() => setOpen(null)}
+                        >
+                          <span>{p.label}</span>
+                          {badge(p)}
                         </NavLink>
                       ))}
                     </div>
